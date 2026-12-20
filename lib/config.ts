@@ -37,15 +37,22 @@ export function absoluteUrl(base: string, path: string): string {
   return `${stripSlash(base)}${path}`;
 }
 
+const UNUSABLE_ORIGIN = /your-app\.vercel\.app|yourdomain\.com|example\.com|localhost|127\.0\.0\.1/i;
+
 function resolveBaseUrl(): string {
-  const explicit = trimEnv(process.env.APP_BASE_URL);
-  if (explicit) return stripSlash(explicit);
-
-  const vercel =
-    trimEnv(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+  const explicit = stripSlash(trimEnv(process.env.APP_BASE_URL));
+  const vercel = trimEnv(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
     trimEnv(process.env.VERCEL_URL);
-  if (vercel) return `https://${stripSlash(vercel)}`;
+  const deployed = vercel ? `https://${stripSlash(vercel)}` : "";
 
+  if (explicit) {
+    const usable = /^https:\/\//i.test(explicit) && !UNUSABLE_ORIGIN.test(explicit);
+    if (usable) return explicit;
+    if (deployed) return deployed;
+    return explicit;
+  }
+
+  if (deployed) return deployed;
   return LINK_URL;
 }
 
